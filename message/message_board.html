@@ -47,11 +47,11 @@
 
     // 換成 Firebase Console 提供的設定，特別留意 databaseURL
     const firebaseConfig = {
-      apiKey: "請填寫_API_KEY",
-      authDomain: "請填寫_PROJECT_ID.firebaseapp.com",
-      databaseURL: "請填寫_DATABASE_URL",
-      projectId: "請填寫_PROJECT_ID",
-      appId: "請填寫_APP_ID"
+      apiKey: "AIzaSyDcOTx5trmqI3yVsiLhOck40QDtnnavwVE",
+      authDomain: "message-board-b19a4.firebaseapp.com",
+      databaseURL: "https://message-board-b19a4-default-rtdb.asia-southeast1.firebasedatabase.app/",
+      projectId: "message-board-b19a4",
+      appId: "1:732553389378:web:7f8cc70c2a43533971d4db"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -96,7 +96,7 @@
       try {
         await push(messagesRef, { name: name, text: text });
         messageInput.value = "";
-        status.textContent = "留言已儲存到雲端";
+        status.textContent = "留言已送出";
       } catch (error) {
         status.textContent = "送出失敗，請查看主控台";
         console.error(error);
