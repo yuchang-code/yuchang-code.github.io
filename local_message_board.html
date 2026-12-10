@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>社團留言板</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, "Microsoft JhengHei", sans-serif; background: #f1f4f2; color: #293d35; }
+    main { max-width: 580px; margin: 50px auto; padding: 0 16px; }
+    h1 { text-align: center; margin-bottom: 4px; }
+    .intro { text-align: center; color: #68796f; margin: 0 0 24px; }
+    .panel { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 5px 22px #273b3212; }
+    label { display: block; margin: 12px 0 6px; font-weight: bold; }
+    input, textarea { display: block; width: 100%; border: 1px solid #c8d4cc; border-radius: 8px; padding: 12px; font: inherit; }
+    textarea { resize: vertical; min-height: 90px; }
+    button { display: block; width: 100%; background: #4d8068; color: white; border: 0; border-radius: 8px; padding: 12px; margin-top: 14px; font: inherit; cursor: pointer; }
+    button:hover { background: #37634e; }
+    button:disabled { background: #9cad9f; cursor: default; }
+    h2 { font-size: 1.2rem; margin: 26px 0 12px; }
+    .message { background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid #e2e9e4; overflow-wrap: anywhere; }
+    .name { font-weight: bold; color: #3e7158; margin-bottom: 5px; }
+    .content { white-space: pre-wrap; }
+    #status { text-align: center; color: #66786f; font-size: .9rem; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>社團留言板</h1>
+    <p class="intro">留下你想說的話！</p>
+    <section class="panel">
+      <label for="name">暱稱</label>
+      <input id="name" placeholder="例如：小明" maxlength="20">
+      <label for="message">留言內容</label>
+      <textarea id="message" placeholder="今天想說什麼？" maxlength="200"></textarea>
+      <button id="send">送出留言</button>
+      <p id="status" role="status"></p>
+    </section>
+    <h2>留言列表</h2>
+    <div id="messages"></div>
+  </main>
+
+  <script>
+    // 共同的 HTML 物件
+    const nameInput = document.querySelector("#name");
+    const messageInput = document.querySelector("#message");
+    const sendBtn = document.querySelector("#send");
+    const messagesBox = document.querySelector("#messages");
+    const status = document.querySelector("#status");
+
+    // 從這台瀏覽器讀取留言
+    let messages = JSON.parse(localStorage.getItem("clubMessages") || "[]");
+
+    // 顯示留言（使用 textContent，不把留言當 HTML 執行）
+    function showMessages() {
+      messagesBox.replaceChildren();
+      messages.forEach(function(item) {
+        const card = document.createElement("div");
+        card.className = "message";
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = item.name;
+        const content = document.createElement("div");
+        content.className = "content";
+        content.textContent = item.text;
+        card.append(name, content);
+        messagesBox.appendChild(card);
+      });
+    }
+
+    // 按下送出
+    sendBtn.addEventListener("click", function() {
+      const name = nameInput.value.trim();
+      const text = messageInput.value.trim();
+      if (!name || !text) {
+        status.textContent = "請填寫暱稱和留言內容";
+        return;
+      }
+      messages.push({ name: name, text: text });
+      localStorage.setItem("clubMessages", JSON.stringify(messages));
+      messageInput.value = "";
+      status.textContent = "留言已儲存在這台瀏覽器";
+      showMessages();
+    });
+
+    showMessages();
+  </script>
+</body>
+</html>
