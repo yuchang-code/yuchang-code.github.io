@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>終極-社團留言板</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, 'Microsoft JhengHei', sans-serif; background: #f1f4f2; margin: 0; padding: 30px 16px; color: #293d35; }
+    main { max-width: 500px; margin: auto; }
+    h1, .subtitle { text-align: center; }
+    .subtitle { color: #68796f; }
+    form, .message { background: white; padding: 18px; border-radius: 12px; margin: 15px 0; }
+    label { display: block; font-weight: bold; margin: 10px 0 6px; }
+    input, textarea { width: 100%; padding: 12px; border: 1px solid #cdd8d0; border-radius: 8px; font: inherit; }
+    textarea { resize: vertical; }
+    button { cursor: pointer; font: inherit; }
+    #send { display: block; width: 100%; background: #477968; color: white; padding: 12px; border: 0; border-radius: 8px; margin-top: 15px; }
+    #send:disabled { opacity: .55; cursor: not-allowed; }
+    #status { text-align: center; color: #68796f; font-size: 14px; }
+    .message-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .name { font-weight: bold; color: #3e7158; }
+    .time { display: block; font-size: 12px; color: #888; margin-top: 4px; }
+    .message-text { overflow-wrap: anywhere; white-space: pre-wrap; margin-top: 12px; }
+    .delete { border: 1px solid #d57b7b; color: #b34343; background: white; border-radius: 7px; padding: 6px 10px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>社團留言板</h1>
+    <p class="subtitle">留下你想說的話！</p>
+    <form id="form">
+      <label for="name">暱稱</label>
+      <input id="name" maxlength="20" placeholder="例如：小明" required>
+      <label for="input">留言內容</label>
+      <textarea id="input" maxlength="200" rows="3" placeholder="今天想說什麼？" required></textarea>
+      <button id="send" type="submit" disabled>送出留言</button>
+    </form>
+    <p id="status">正在連線...</p>
+    <h3>留言列表</h3>
+    <div id="messages"></div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getDatabase, ref, push, onValue, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    // 請換成 Firebase 控制台提供的設定
+    const firebaseConfig = {
+      apiKey: "AIzaSyDcOTx5trmqI3yVsiLhOck40QDtnnavwVE",
+      authDomain: "message-board-b19a4.firebaseapp.com",
+      databaseURL: "https://message-board-b19a4-default-rtdb.asia-southeast1.firebasedatabase.app/",
+      projectId: "message-board-b19a4",
+      appId: "1:732553389378:web:7f8cc70c2a43533971d4db"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+    const messagesRef = ref(db, "messages");
+
+    const form = document.querySelector("#form");
+    const nameInput = document.querySelector("#name");
+    const input = document.querySelector("#input");
+    const send = document.querySelector("#send");
+    const messages = document.querySelector("#messages");
+    const status = document.querySelector("#status");
+
+    function formatTime(timestamp) {
+      if (typeof timestamp !== "number") return "舊留言（無時間）";
+      return new Date(timestamp).toLocaleString("zh-TW", { hour12: false });
+    }
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const text = input.value.trim();
+      if (!auth.currentUser || !name || !text || name.length > 20 || text.length > 200) return;
+
+      send.disabled = true;
+      try {
+        await push(messagesRef, {
+          name: name,
+          text: text,
+          uid: auth.currentUser.uid,
+          timestamp: serverTimestamp()
+        });
+        input.value = "";
+        status.textContent = "已連線";
+      } catch (error) {
+        status.textContent = "送出失敗，請檢查資料庫規則";
+        console.error(error);
+      } finally {
+        send.disabled = false;
+      }
+    });
+
+    async function start() {
+      try {
+        const credential = await signInAnonymously(auth);
+        const myUid = credential.user.uid;
+        send.disabled = false;
+        status.textContent = "已連線";
+
+        onValue(messagesRef, function(snapshot) {
+          messages.replaceChildren();
+
+          snapshot.forEach(function(child) {
+            const data = child.val();
+            if (!data || typeof data !== "object") return;
+
+            const card = document.createElement("div");
+            card.className = "message";
+            const header = document.createElement("div");
+            header.className = "message-header";
+            const info = document.createElement("div");
+            const author = document.createElement("span");
+            author.className = "name";
+            author.textContent = data.name || "匿名";
+            const time = document.createElement("span");
+            time.className = "time";
+            time.textContent = formatTime(data.timestamp);
+            info.append(author, time);
+            header.appendChild(info);
+
+            if (data.uid === myUid) {
+              const deleteBtn = document.createElement("button");
+              deleteBtn.type = "button";
+              deleteBtn.className = "delete";
+              deleteBtn.textContent = "刪除";
+              deleteBtn.addEventListener("click", async function() {
+                if (!confirm("確定刪除這則留言嗎？")) return;
+                deleteBtn.disabled = true;
+                try {
+                  await remove(ref(db, "messages/" + child.key));
+                } catch (error) {
+                  alert("刪除失敗，請確認權限設定");
+                  deleteBtn.disabled = false;
+                  console.error(error);
+                }
+              });
+              header.appendChild(deleteBtn);
+            }
+
+            const content = document.createElement("div");
+            content.className = "message-text";
+            content.textContent = data.text || "";
+            card.append(header, content);
+            messages.appendChild(card);
+          });
+        }, function(error) {
+          status.textContent = "讀取留言失敗";
+          console.error(error);
+        });
+      } catch (error) {
+        status.textContent = "Firebase 連線失敗";
+        console.error(error);
+      }
+    }
+    start();
+  </script>
+</body>
+</html>
