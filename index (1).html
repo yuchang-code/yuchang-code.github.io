@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五子棋 Gomoku</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+    padding: 24px; font-family: system-ui, "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(ellipse at top, #e5efdf, #f5f0e7 70%); color: #263b32; }
+  main { width: min(100%, 900px); }
+  h1 { margin: 0 0 6px; font-size: 32px; }
+  .subtitle { margin: 0 0 24px; color: #516257; }
+  .game { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; align-items: start; }
+  .board-wrap { padding: 10px; border-radius: 18px; background: #fffaf1;
+    box-shadow: 0 12px 35px #354b3220; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 12px; cursor: crosshair;
+    touch-action: manipulation; }
+  .panel { padding: 22px; border-radius: 18px; background: #fffaf1;
+    box-shadow: 0 12px 35px #354b3215; }
+  .label { color: #516257; font-size: 14px; }
+  .turn { display: flex; align-items: center; gap: 10px; margin: 12px 0 20px; font-size: 22px; font-weight: 700; }
+  .stone { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 2px 4px #0003; }
+  .black { background: radial-gradient(circle at 35% 30%, #666, #141414 70%); }
+  .white { background: radial-gradient(circle at 35% 30%, #fff, #d2d2d2 90%); border: 1px solid #bbb; }
+  button { width: 100%; padding: 12px; margin-top: 10px; border: 0; border-radius: 10px;
+    background: #345a48; color: white; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  #restart { background: #e7e9df; color: #263b32; }
+  .rules { margin: 22px 0 0; color: #516257; font-size: 14px; line-height: 1.7; }
+  @media (max-width: 640px) {
+    body { padding: 14px; place-items: start center; }
+    .game { grid-template-columns: 1fr; gap: 12px; }
+    .panel { padding: 16px; }
+    .turn { margin: 8px 0; }
+    .actions { display: flex; gap: 10px; }
+    .rules { margin-top: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>五子棋 <span style="font-size: 16px; font-weight: 400;">GOMOKU</span></h1>
+  <p class="subtitle">雙人對弈 · 黑棋先行</p>
+  <div class="game">
+    <div class="board-wrap">
+      <canvas id="board" width="1200" height="1200" aria-label="15 乘 15 五子棋棋盤"></canvas>
+    </div>
+    <aside class="panel">
+      <div class="label">對局狀態</div>
+      <div class="turn" role="status"><span id="stone" class="stone black" aria-hidden="true"></span><span id="status">輪到黑棋</span></div>
+      <div class="label">已下棋數：<span id="count">0</span></div>
+      <div class="actions">
+        <button id="undo" disabled>↶ 悔棋</button>
+        <button id="restart">重新開始</button>
+      </div>
+      <p class="rules">黑白雙方輪流落子，橫、直或斜向連成五顆（含以上）即獲勝。</p>
+    </aside>
+  </div>
+</main>
+<script>
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  const N = 15, SIZE = 600, PAD = 28;
+  const STEP = (SIZE - PAD * 2) / (N - 1);
+  ctx.scale(canvas.width / SIZE, canvas.height / SIZE);
+  let board, history, current, gameOver, winner, winLine, hover;
+  const status = document.getElementById('status');
+  const stone = document.getElementById('stone');
+  const undo = document.getElementById('undo');
+
+  function reset() {
+    board = Array.from({ length: N }, () => Array(N).fill(0));
+    history = []; current = 1; gameOver = false; winner = 0;
+    winLine = []; hover = null;
+    update(); draw();
+  }
+
+  function drawStone(row, col, player, alpha = 1) {
+    const x = PAD + col * STEP, y = PAD + row * STEP, r = STEP * .44;
+    ctx.save(); ctx.globalAlpha = alpha;
+    const gradient = ctx.createRadialGradient(x-r*.3, y-r*.35, r*.05, x, y, r);
+    gradient.addColorStop(0, player === 1 ? '#676767' : '#ffffff');
+    gradient.addColorStop(1, player === 1 ? '#101010' : '#d4d4d4');
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = gradient; ctx.fill();
+    ctx.strokeStyle = player === 1 ? '#111' : '#aaa'; ctx.lineWidth = .8; ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    const wood = ctx.createLinearGradient(0, 0, SIZE, SIZE);
+    wood.addColorStop(0, '#f2d29a'); wood.addColorStop(1, '#d9a864');
+    ctx.fillStyle = wood; ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.strokeStyle = '#745334'; ctx.lineWidth = 1;
+    for (let i = 0; i < N; i++) {
+      const p = PAD + i * STEP;
+      ctx.beginPath(); ctx.moveTo(PAD, p); ctx.lineTo(SIZE-PAD, p);
+      ctx.moveTo(p, PAD); ctx.lineTo(p, SIZE-PAD); ctx.stroke();
+    }
+    ctx.fillStyle = '#745334';
+    for (const [r,c] of [[3,3],[3,11],[7,7],[11,3],[11,11]]) {
+      ctx.beginPath(); ctx.arc(PAD+c*STEP, PAD+r*STEP, 3.5, 0, Math.PI*2); ctx.fill();
+    }
+    for (const {row,col,player} of history) drawStone(row,col,player);
+    if (hover && !gameOver && board[hover.row][hover.col] === 0)
+      drawStone(hover.row, hover.col, current, .35);
+    if (history.length) {
+      const {row,col} = history[history.length-1];
+      ctx.fillStyle = '#e17d56'; ctx.beginPath();
+      ctx.arc(PAD+col*STEP, PAD+row*STEP, 3, 0, Math.PI*2); ctx.fill();
+    }
+    for (const [r,c] of winLine) {
+      ctx.strokeStyle = '#40956b'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.arc(PAD+c*STEP, PAD+r*STEP, STEP*.48, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  function getCell(event) {
+    const rect = canvas.getBoundingClientRect();
+    const col = Math.round(((event.clientX-rect.left)*SIZE/rect.width-PAD)/STEP);
+    const row = Math.round(((event.clientY-rect.top)*SIZE/rect.height-PAD)/STEP);
+    return row >= 0 && row < N && col >= 0 && col < N ? {row,col} : null;
+  }
+
+  function checkWin(row, col, player) {
+    for (const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+      const line = [[row,col]];
+      for (const sign of [-1,1]) {
+        let r = row+dr*sign, c = col+dc*sign;
+        while (r>=0 && r<N && c>=0 && c<N && board[r][c]===player) {
+          line.push([r,c]); r+=dr*sign; c+=dc*sign;
+        }
+      }
+      if (line.length >= 5) return line;
+    }
+    return [];
+  }
+
+  function update() {
+    status.textContent = gameOver ? (winner ? (winner===1?'黑棋':'白棋')+'獲勝！' : '平手！') : '輪到'+(current===1?'黑棋':'白棋');
+    stone.className = 'stone '+((winner || current)===1?'black':'white');
+    stone.hidden = gameOver && !winner;
+    document.getElementById('count').textContent = history.length;
+    undo.disabled = history.length === 0;
+  }
+
+  canvas.addEventListener('click', event => {
+    if (gameOver) return;
+    const cell = getCell(event);
+    if (!cell || board[cell.row][cell.col] !== 0) return;
+    const {row,col} = cell;
+    board[row][col] = current; history.push({row,col,player:current});
+    winLine = checkWin(row,col,current);
+    if (winLine.length) { winner = current; gameOver = true; }
+    else if (history.length === N*N) gameOver = true;
+    else current = 3-current;
+    hover = null; update(); draw();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    hover = getCell(event); draw();
+  });
+  canvas.addEventListener('pointerleave', () => { hover = null; draw(); });
+
+  undo.addEventListener('click', () => {
+    if (!history.length) return;
+    const {row,col,player} = history.pop();
+    board[row][col] = 0; current = player; gameOver = false;
+    winner = 0; winLine = []; hover = null; update(); draw();
+  });
+  document.getElementById('restart').addEventListener('click', reset);
+  reset();
+</script>
+</body>
+</html>
