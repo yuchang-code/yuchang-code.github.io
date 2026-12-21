@@ -95,7 +95,7 @@ def generate_denpa_quote(keyword: str, key: str) -> str:
     prompt = f"請用這個關鍵字生成一句全新的電波系語錄：{keyword}"
     
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
