@@ -1,0 +1,641 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#241a14">
+<title>傳統麻糬搗製挑戰</title>
+<style>
+:root {
+  --ink:#f4e9d8; --muted:#c4b09a; --gold:#d9a45e;
+  --panel:rgba(25,18,13,.88); --danger:#e65b4f;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; min-height:100vh; padding:24px;
+  display:grid; place-items:center;
+  color:var(--ink);
+  font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 8%, #82624755 0, transparent 42%),
+    linear-gradient(135deg,#100c09,#2b1c13 48%,#120d09);
+}
+.app {
+  width:min(900px,100%); padding:clamp(18px,4vw,34px);
+  background:linear-gradient(145deg,rgba(42,29,20,.97),rgba(18,13,10,.97));
+  border:1px solid rgba(236,195,139,.32);
+  border-radius:22px;
+  box-shadow:0 30px 90px #000c,inset 0 1px #fff1;
+}
+header { text-align:center; margin-bottom:22px }
+h1 {
+  margin:0; font-size:clamp(1.8rem,5vw,2.8rem);
+  color:#f7e5c9; letter-spacing:.1em;
+  text-shadow:0 3px 18px #d29a5140;
+}
+.subtitle { margin:9px 0 0; color:var(--muted); font-size:.95rem }
+.stats {
+  display:flex; justify-content:center; gap:12px;
+  flex-wrap:wrap; margin:20px 0;
+}
+.stat {
+  min-width:145px; padding:12px 20px; text-align:center;
+  background:linear-gradient(145deg,#ffffff12,#00000018);
+  border:1px solid #d8b88c30; border-radius:13px;
+  box-shadow:inset 0 1px #fff1;
+}
+.stat small { display:block; color:var(--muted); margin-bottom:5px }
+.stat strong {
+  font-size:1.8rem; color:#f1c98e;
+  font-variant-numeric:tabular-nums;
+}
+.scene {
+  height:clamp(280px,48vw,420px);
+  position:relative; overflow:hidden;
+  border-radius:17px; border:1px solid #d8ad7b88;
+  background:
+    radial-gradient(ellipse at 50% 78%,#c08a5540 0,transparent 48%),
+    linear-gradient(180deg,#31231b,#51402f 42%,#251810);
+  box-shadow:inset 0 0 90px #090604cc,
+    inset 0 2px 12px #f4d2a322,0 16px 35px #0008;
+  isolation:isolate; touch-action:manipulation;
+}
+.scene:before {
+  content:""; position:absolute; z-index:1;
+  inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 0%,#f6d5a31c,transparent 54%),
+    linear-gradient(90deg,#09060466,transparent 18%,transparent 82%,#09060466),
+    linear-gradient(0deg,#08050366,transparent 45%);
+}
+.wall {
+  position:absolute; inset:0 0 42%; opacity:1;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 76px,#1a100b55 77px 81px),
+    repeating-linear-gradient(2deg,transparent 0 52px,#1a100b33 53px 56px),
+    linear-gradient(105deg,#39291e,#72563d 48%,#3b291d);
+  box-shadow:inset 0 -18px 28px #10090588;
+}
+.counter {
+  position:absolute; bottom:0; width:100%; height:34%;
+  background:
+    repeating-linear-gradient(2deg,transparent 0 17px,#24150d55 18px 20px),
+    repeating-linear-gradient(92deg,#704a30 0 3px,#5b3925 4px 8px,#80583a 9px 15px),
+    linear-gradient(#845c3d,#382316);
+  box-shadow:inset 0 8px 18px #f0bd8050,
+    inset 0 -12px 22px #140b06aa,0 -5px 18px #120a06;
+}
+.mortar {
+  position:absolute; z-index:2; bottom:8%; left:50%;
+  transform:translateX(-50%);
+  width:min(56%,440px); height:42%;
+  border-radius:12% 12% 45% 45% / 12% 12% 25% 25%;
+  background:
+    repeating-linear-gradient(96deg,transparent 0 18px,#24140dbb 19px 22px,transparent 23px 38px),
+    repeating-linear-gradient(8deg,#0000 0 31px,#e3a66b18 32px 34px),
+    linear-gradient(90deg,#21130d,#71452b 12%,#b47a49 34%,#895632 57%,#603a25 82%,#21130d);
+  border:8px solid #29170f;
+  box-shadow:inset 0 12px 18px #e9b47a44,
+    inset 0 -18px 22px #160b06aa,0 22px 30px #000b;
+}
+.mortar:before {
+  content:""; position:absolute; top:-8px; left:-3%;
+  width:106%; height:25%; border-radius:50%;
+  background:linear-gradient(180deg,#d09a64,#98613b 32%,#54321f 78%,#2b190f);
+  border:6px solid #2a170e;
+  box-shadow:inset 0 5px 8px #f5d0a077,
+    inset 0 -6px 8px #160a05aa,0 4px 8px #0008;
+}
+.mochi {
+  position:absolute; z-index:3; left:50%; bottom:25%;
+  transform:translateX(-50%);
+  width:27%; height:23%; min-width:115px;
+  border-radius:48% 52% 45% 50%;
+  background:
+    radial-gradient(ellipse at 32% 22%,#fff 0 5%,#fffdf5 16%,#f3ecdd 42%,#ded2bd 73%,#a9967b 100%);
+  box-shadow:inset -12px -13px 18px #8f7a6055,
+    inset 7px 6px 14px #fff,0 12px 18px #160d08bb;
+  filter:drop-shadow(0 3px 2px #0005);
+  transition:transform .11s;
+}
+.mochi.hit { transform:translateX(-50%) scale(.88,.76) }
+.mochi:after {
+  content:""; position:absolute; left:18%; top:14%;
+  width:35%; height:20%; border-radius:50%;
+  background:#fff9; filter:blur(5px);
+}
+.pestle {
+  position:absolute; z-index:5; left:58%; top:-13%;
+  width:9%; height:65%;
+  transform:rotate(17deg); transform-origin:50% 85%;
+  border-radius:40% 40% 18% 18%;
+  background:
+    repeating-linear-gradient(3deg,transparent 0 24px,#2b170d33 25px 27px),
+    linear-gradient(90deg,#1c100a,#684027 18%,#b27b4a 43%,#d09a60 51%,#75472a 78%,#21130c);
+  box-shadow:inset 5px 0 9px #f4c98b55,
+    inset -4px 0 8px #1a0d08aa,7px 13px 18px #0009;
+  transition:transform .11s;
+}
+.pestle:after {
+  content:""; position:absolute; bottom:-2%;
+  left:-38%; width:176%; height:19%;
+  border-radius:40%;
+  background:linear-gradient(90deg,#24140c,#87552f 25%,#c18a53 48%,#684027 78%,#24140c);
+  box-shadow:inset 0 3px 5px #f2c58a55,0 7px 10px #0009;
+}
+.pestle.swing { transform:rotate(-4deg) translateY(90px) }
+.hand {
+  position:absolute; z-index:6; bottom:18%; left:-42%;
+  width:38%; height:29%; opacity:0;
+  pointer-events:none;
+  transition:left .2s ease,opacity .12s;
+  filter:drop-shadow(0 12px 9px #000b) saturate(.92);
+}
+.hand.show { left:33%; opacity:1 }
+.forearm {
+  position:absolute; left:0; top:35%;
+  width:75%; height:55%;
+  border-radius:45% 15% 18% 45%;
+  background:linear-gradient(165deg,#edbd98,#d99b76 28%,#b87556 68%,#804832);
+  transform:rotate(-9deg);
+  box-shadow:inset 0 7px 10px #ffe0c277,
+    inset 0 -7px 10px #6e382c66;
+}
+.palm {
+  position:absolute; right:4%; top:15%;
+  width:37%; height:72%;
+  border-radius:48% 48% 42% 45%;
+  background:radial-gradient(ellipse at 30% 20%,#f3c7a3,#d99b76 42%,#b87355 76%,#814632);
+  transform:rotate(-12deg);
+  box-shadow:inset 6px 5px 10px #ffe0c288,
+    inset -5px -6px 9px #783c2d66;
+}
+.finger {
+  position:absolute; right:0; width:43%; height:19%;
+  border-radius:30px;
+  background:linear-gradient(180deg,#f0c19b,#d49370 48%,#a65f46);
+  box-shadow:inset 0 3px 4px #ffe0c266,0 2px 3px #4b241b66;
+  transform-origin:left center;
+}
+.f1 { top:13%; right:-19%; transform:rotate(-30deg) }
+.f2 { top:32%; right:-26%; transform:rotate(-12deg) }
+.f3 { top:51%; right:-23%; transform:rotate(9deg) }
+.f4 { top:68%; right:-12%; transform:rotate(27deg) }
+.thumb {
+  position:absolute; left:48%; top:54%;
+  width:42%; height:20%; border-radius:30px;
+  background:linear-gradient(180deg,#efbd97,#ce8966 65%,#96543e);
+  transform:rotate(42deg);
+}
+.warning {
+  position:absolute; z-index:7; top:12%; left:50%;
+  transform:translateX(-50%);
+  padding:8px 16px; border-radius:30px;
+  color:#fff2e6; background:#9d342bdf;
+  border:1px solid #ffc5a488;
+  font-weight:800; letter-spacing:.08em;
+  white-space:nowrap; opacity:0;
+  transition:opacity .12s;
+}
+.warning.show { opacity:1 }
+.impact {
+  position:absolute; z-index:9; inset:0;
+  display:grid; place-items:center;
+  color:#ffddd5; font-size:clamp(1.7rem,5vw,3rem);
+  font-weight:900; letter-spacing:.12em;
+  text-shadow:0 3px 15px #8a100c;
+  background:#8e1f1f26; opacity:0; pointer-events:none;
+}
+.impact.show { animation:impact .72s ease }
+@keyframes impact {
+  0% { opacity:0; transform:scale(.8) }
+  25%,65% { opacity:1; transform:scale(1.06) }
+  100% { opacity:0; transform:scale(1) }
+}
+.scene.shake { animation:shake .3s }
+@keyframes shake {
+  0%,100% { transform:translateX(0) }
+  20% { transform:translateX(-7px) }
+  40% { transform:translateX(6px) }
+  60% { transform:translateX(-4px) }
+  80% { transform:translateX(3px) }
+}
+.progress-area { margin:20px 0 10px }
+.progress-label {
+  display:flex; justify-content:space-between;
+  margin-bottom:8px; color:var(--muted); font-size:.9rem;
+}
+.track {
+  height:12px; background:#08060499;
+  border:1px solid #d9b27b33; border-radius:20px;
+  overflow:hidden;
+}
+.fill {
+  height:100%; width:0;
+  background:linear-gradient(90deg,#8e6035,#d6a15f 55%,#f5d7a5);
+  box-shadow:0 0 12px #e7b66a66;
+  transition:width .2s;
+}
+.message {
+  min-height:28px; text-align:center;
+  color:#e8c99f; font-weight:700; margin:15px 0;
+}
+.controls {
+  display:flex; justify-content:center;
+  gap:10px; flex-wrap:wrap;
+}
+button {
+  border:0; border-radius:12px; padding:13px 25px;
+  cursor:pointer; font:inherit; font-weight:800;
+  letter-spacing:.04em;
+  transition:transform .12s,filter .12s;
+}
+button:active { transform:translateY(2px) }
+button:disabled { opacity:.4; cursor:not-allowed }
+.start {
+  color:#24180f;
+  background:linear-gradient(180deg,#ffe0ad,#d4a064 58%,#ad7742);
+  box-shadow:0 4px 0 #79512e;
+}
+.hit {
+  color:#f7ead7;
+  background:linear-gradient(180deg,#79583c,#49301f);
+  border:1px solid #b58a5d;
+}
+.instructions {
+  text-align:center; color:#a99680;
+  font-size:.85rem; line-height:1.7; margin:18px 0 0;
+}
+.result-overlay {
+  position:fixed; inset:0; z-index:30;
+  display:grid; place-items:center;
+  padding:18px; background:rgba(8,5,3,.78);
+  backdrop-filter:blur(7px);
+}
+.result-overlay[hidden] { display:none }
+.result-card {
+  width:min(440px,100%); padding:30px 26px;
+  text-align:center; border:1px solid #e0b77b88;
+  border-radius:22px;
+  background:linear-gradient(145deg,#49301f,#1c130e 78%);
+  box-shadow:0 28px 90px #000c,inset 0 1px #fff2;
+  animation:result-pop .35s ease-out;
+}
+@keyframes result-pop {
+  from { opacity:0; transform:translateY(12px) scale(.96) }
+  to { opacity:1; transform:none }
+}
+.result-kicker {
+  color:#c99a61; font-size:.72rem;
+  letter-spacing:.2em; font-weight:800;
+}
+.result-card h2 { margin:12px 0 4px; color:#ffe3b8; font-size:2rem }
+.result-subtitle { color:#cbb69c; margin:0 0 22px }
+.result-time-label { color:#cbb69c; font-size:.9rem }
+.result-time {
+  color:#ffe0a8; font-size:clamp(2.8rem,12vw,4rem);
+  font-weight:900; font-variant-numeric:tabular-nums;
+  text-shadow:0 4px 22px #d99d4b55;
+}
+.result-details {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:10px; margin:22px 0;
+}
+.result-details div {
+  padding:13px 8px; border:1px solid #d6aa7133;
+  border-radius:12px; background:#0002;
+}
+.result-details span {
+  display:block; color:#bda88e;
+  font-size:.82rem; margin-bottom:5px;
+}
+.result-details strong { color:#f5d5a5; font-size:1.3rem }
+.result-restart { width:100%; margin-top:2px }
+@media(max-width:520px) {
+  body { padding:10px }
+  .app { padding:16px 12px }
+  .stat { min-width:125px; padding:9px }
+  .mortar { width:68%; height:39% }
+  .mochi { width:31%; bottom:23% }
+  .pestle { left:60%; width:11%; top:-8% }
+  .hand { width:50%; bottom:17% }
+  .hand.show { left:25% }
+}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+  <h1>傳統麻糬搗製挑戰</h1>
+  <p class="subtitle">掌握節奏，留意拌水的手，完成 100 次有效搗擊。</p>
+</header>
+
+<section class="stats">
+  <div class="stat"><small>成功搗中</small><strong id="score">0 / 100</strong></div>
+  <div class="stat"><small>誤打次數</small><strong id="mistakes">0</strong></div>
+  <div class="stat"><small>遊戲計時</small><strong id="timer">00:00</strong></div>
+</section>
+
+<section class="scene" id="scene" aria-label="麻糬搗製場景">
+  <div class="wall"></div>
+  <div class="counter"></div>
+  <div class="mortar"></div>
+  <div class="mochi" id="mochi"></div>
+  <div class="pestle" id="pestle"></div>
+  <div class="hand" id="hand" aria-hidden="true">
+    <div class="forearm"></div>
+    <div class="palm"></div>
+    <div class="finger f1"></div>
+    <div class="finger f2"></div>
+    <div class="finger f3"></div>
+    <div class="finger f4"></div>
+    <div class="thumb"></div>
+  </div>
+  <div class="warning" id="warning">拌水的手出現，暫停搗擊</div>
+  <div class="impact" id="impact">疼痛！請小心</div>
+</section>
+
+<div class="progress-area">
+  <div class="progress-label">
+    <span>挑戰進度</span><span id="percent">0%</span>
+  </div>
+  <div class="track"><div class="fill" id="bar"></div></div>
+</div>
+
+<p class="message" id="message" aria-live="polite">按下開始，準備搗麻糬。</p>
+
+<div class="controls">
+  <button class="start" id="startBtn">開始挑戰</button>
+  <button class="hit" id="hitBtn" disabled>搗一下</button>
+</div>
+
+<p class="instructions">
+  麻糬露出時按「搗一下」或空白鍵。看到手伸入臼中時請停止搗擊。<br>
+  成功搗中 100 下即可完成挑戰；誤打不會增加進度。
+</p>
+
+<section class="result-overlay" id="resultOverlay"
+  aria-modal="true" role="dialog" aria-labelledby="resultTitle" hidden>
+  <div class="result-card">
+    <div class="result-kicker">MOCHI CHALLENGE · RESULT</div>
+    <h2 id="resultTitle">挑戰完成！</h2>
+    <p class="result-subtitle">恭喜完成 100 次有效搗擊</p>
+    <div class="result-time-label">總計時</div>
+    <div class="result-time" id="finalTime">00:00</div>
+    <div class="result-details">
+      <div><span>成功搗擊</span><strong id="finalScore">100 / 100</strong></div>
+      <div><span>誤打次數</span><strong id="finalMistakes">0</strong></div>
+    </div>
+    <button class="start result-restart" id="resultRestart">再挑戰一次</button>
+  </div>
+</section>
+</main>
+
+<script>
+(() => {
+  const TARGET = 100;
+  const $ = id => document.getElementById(id);
+
+  const scoreNode = $('score');
+  const mistakesNode = $('mistakes');
+  const percentNode = $('percent');
+  const bar = $('bar');
+  const message = $('message');
+  const scene = $('scene');
+  const mochi = $('mochi');
+  const pestle = $('pestle');
+  const hand = $('hand');
+  const warning = $('warning');
+  const impact = $('impact');
+  const startBtn = $('startBtn');
+  const hitBtn = $('hitBtn');
+  const timerNode = $('timer');
+  const resultOverlay = $('resultOverlay');
+  const finalTimeNode = $('finalTime');
+  const finalScoreNode = $('finalScore');
+  const finalMistakesNode = $('finalMistakes');
+  const resultRestart = $('resultRestart');
+
+  let score = 0;
+  let mistakes = 0;
+  let playing = false;
+  let handVisible = false;
+  let nextHandTimeout = null;
+  let handDurationTimeout = null;
+  let impactTimeout = null;
+  let roundToken = 0;
+  let startTime = 0;
+  let timerInterval = null;
+  let elapsedMs = 0;
+
+  const randomBetween = (min, max) =>
+    min + Math.random() * (max - min);
+
+  function formatTime(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const hours = Math.floor(minutes / 60);
+    const mm = String(minutes % 60).padStart(2, '0');
+    const ss = String(seconds).padStart(2, '0');
+
+    return hours > 0
+      ? `${String(hours).padStart(2, '0')}:${mm}:${ss}`
+      : `${mm}:${ss}`;
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    if (startTime) {
+      elapsedMs = Date.now() - startTime;
+    }
+
+    timerNode.textContent = formatTime(elapsedMs);
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    startTime = Date.now();
+    elapsedMs = 0;
+    timerNode.textContent = '00:00';
+
+    timerInterval = setInterval(() => {
+      elapsedMs = Date.now() - startTime;
+      timerNode.textContent = formatTime(elapsedMs);
+    }, 200);
+  }
+
+  function updateStats() {
+    scoreNode.textContent = `${score} / ${TARGET}`;
+    mistakesNode.textContent = mistakes;
+
+    const pct = Math.round(score / TARGET * 100);
+    percentNode.textContent = `${pct}%`;
+    bar.style.width = `${pct}%`;
+  }
+
+  function clearHandTimers() {
+    clearTimeout(nextHandTimeout);
+    clearTimeout(handDurationTimeout);
+    nextHandTimeout = null;
+    handDurationTimeout = null;
+  }
+
+  function hideHand() {
+    handVisible = false;
+    hand.classList.remove('show');
+    warning.classList.remove('show');
+  }
+
+  function scheduleRandomHand(token) {
+    if (!playing || token !== roundToken) return;
+
+    const wait = randomBetween(900, 3200);
+
+    nextHandTimeout = setTimeout(() => {
+      if (!playing || token !== roundToken) return;
+
+      handVisible = true;
+      hand.classList.add('show');
+      warning.classList.add('show');
+      message.textContent =
+        '注意！拌水的手伸進來了，先不要搗擊。';
+
+      const duration = randomBetween(900, 1900);
+
+      handDurationTimeout = setTimeout(() => {
+        if (!playing || token !== roundToken) return;
+
+        hideHand();
+        message.textContent = '手已離開，可以繼續搗麻糬。';
+        scheduleRandomHand(token);
+      }, duration);
+    }, wait);
+  }
+
+  function showPainEffect() {
+    impact.classList.remove('show');
+    scene.classList.remove('shake');
+
+    void impact.offsetWidth;
+    void scene.offsetWidth;
+
+    impact.classList.add('show');
+    scene.classList.add('shake');
+
+    clearTimeout(impactTimeout);
+    impactTimeout = setTimeout(() => {
+      impact.classList.remove('show');
+    }, 760);
+  }
+
+  function swingPestle() {
+    pestle.classList.remove('swing');
+    mochi.classList.remove('hit');
+
+    void pestle.offsetWidth;
+    pestle.classList.add('swing');
+
+    if (!handVisible) {
+      mochi.classList.add('hit');
+    }
+
+    setTimeout(() => {
+      pestle.classList.remove('swing');
+      mochi.classList.remove('hit');
+    }, 150);
+  }
+
+  function strike() {
+    if (!playing) return;
+
+    swingPestle();
+
+    if (handVisible) {
+      mistakes++;
+      updateStats();
+      showPainEffect();
+
+      message.textContent =
+        '誤打到拌水的手了！這次不計入成功次數。';
+      return;
+    }
+
+    score++;
+    updateStats();
+
+    if (score >= TARGET) {
+      finish();
+    } else {
+      message.textContent =
+        '成功搗中！繼續留意伸出的手。';
+    }
+  }
+
+  function finish() {
+    playing = false;
+    stopTimer();
+
+    roundToken++;
+    clearHandTimers();
+    hideHand();
+
+    hitBtn.disabled = true;
+    startBtn.textContent = '再玩一次';
+
+    message.textContent =
+      '挑戰完成！你成功搗中麻糬 100 下。';
+
+    finalTimeNode.textContent = formatTime(elapsedMs);
+    finalScoreNode.textContent = `${score} / ${TARGET}`;
+    finalMistakesNode.textContent = mistakes;
+
+    resultOverlay.hidden = false;
+    resultRestart.focus();
+  }
+
+  function start() {
+    roundToken++;
+    clearHandTimers();
+    clearTimeout(impactTimeout);
+
+    score = 0;
+    mistakes = 0;
+    playing = true;
+
+    startTimer();
+
+    resultOverlay.hidden = true;
+    hideHand();
+    impact.classList.remove('show');
+    scene.classList.remove('shake');
+
+    updateStats();
+
+    hitBtn.disabled = false;
+    startBtn.textContent = '重新開始';
+
+    message.textContent =
+      '挑戰開始！注意麻糬與拌水的手。';
+
+    scheduleRandomHand(roundToken);
+  }
+
+  startBtn.addEventListener('click', start);
+  resultRestart.addEventListener('click', start);
+  hitBtn.addEventListener('click', strike);
+
+  document.addEventListener('keydown', event => {
+    if (event.code === 'Space' && playing) {
+      event.preventDefault();
+      strike();
+    }
+  });
+})();
+</script>
+</body>
+</html>
